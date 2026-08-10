@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a"><title>Forge — Training Tracker</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--green:#16a34a;--orange:#ea580c;--blue:#2563eb;--purple:#7c3aed;--red:#dc2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:84px}
+header{background:#0f172a;color:#fff;padding:22px 18px 20px;position:sticky;top:0;z-index:5}header .top{display:flex;justify-content:space-between;align-items:center}h1{font-size:25px;margin:0}header p{margin:5px 0 0;color:#94a3b8;font-size:13px}
+main{max-width:950px;margin:auto;padding:14px}.view{display:none}.view.active{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 3px 14px #0f172a08}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.monthbar button,.iconbtn{border:0;background:#eef2f7;border-radius:10px;padding:9px 13px;font-size:18px}.month{font-weight:800;text-transform:capitalize}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dow{text-align:center;font-size:10px;color:var(--muted);padding:3px}.day{min-height:72px;border:1px solid var(--line);border-radius:11px;padding:6px;cursor:pointer;background:#fff}.day.today{outline:2px solid #111827}.day.empty{border:0;background:transparent}.num{font-size:11px;color:var(--muted)}.dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px}.dot{width:8px;height:8px;border-radius:50%}.run{background:#22c55e}.interval{background:#f97316}.strength{background:#3b82f6}.test{background:#7c3aed}.rest{background:#94a3b8}
+.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:750;cursor:pointer}.primary{background:#111827;color:#fff}.wide{width:100%}.ghost{background:#eef2f7}.danger{color:#b91c1c;background:#fee2e2}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{background:#f1f5f9;border-radius:13px;padding:11px}.stat b{font-size:20px;display:block}.stat span{font-size:10px;color:var(--muted)}
+.sectiontitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}h2,h3{margin:0}.muted{color:var(--muted);font-size:13px}
+.record{padding:12px 0;border-top:1px solid var(--line)}.record:first-child{border-top:0}.record strong{display:block}.record small{color:var(--muted);display:block;margin-top:3px}.record .actions{margin-top:7px;display:flex;gap:6px}
+canvas{width:100%;height:220px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.goal{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}.goaltop{display:flex;justify-content:space-between}.bar{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:9px}.fill{height:100%;background:#111827;border-radius:99px}.tag{font-size:10px;padding:4px 7px;border-radius:99px;background:#eef2f7}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:10;padding:7px env(safe-area-inset-right) calc(7px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}nav button{flex:1;max-width:180px;border:0;background:none;padding:7px 4px;color:#6b7280;font-size:11px}nav button.active{color:#111827;font-weight:800}nav .ico{display:block;font-size:20px;margin-bottom:2px}
+#modal{display:none;position:fixed;inset:0;background:#0008;align-items:flex-end;justify-content:center;padding:8px;z-index:20}#modal.open{display:flex}.modalbox{width:100%;max-width:620px;max-height:94vh;overflow:auto;background:#fff;border-radius:20px 20px 10px 10px;padding:18px}
+label{display:block;font-size:12px;color:#475569;margin:10px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff}textarea{min-height:70px}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.modalactions{display:flex;gap:8px;margin-top:15px}.modalactions>*{flex:1}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}.day{min-height:62px}}
+</style></head>
+<body>
+<header><div class="top"><div><h1>⚡ FORGE</h1><p>Training Tracker</p></div><button class="btn ghost" onclick="openModal()">＋ Séance</button></div></header>
+
+<main>
+<section id="calendarView" class="view active">
+<div class="card"><div class="monthbar"><button onclick="moveMonth(-1)">‹</button><div id="month" class="month"></div><button onclick="moveMonth(1)">›</button></div><div id="calendar" class="grid"></div></div>
+<div class="card"><div class="stats"><div class="stat"><b id="sSessions">0</b><span>SÉANCES</span></div><div class="stat"><b id="sKm">0</b><span>KM</span></div><div class="stat"><b id="sPull">0</b><span>RECORD TRACTIONS</span></div><div class="stat"><b id="sRun">—</b><span>MEILLEUR 5 KM</span></div></div></div>
+</section>
+
+<section id="progressView" class="view">
+<div class="card"><div class="sectiontitle"><h2>📈 Progression</h2><span class="tag">Temps 5 km</span></div><canvas id="chart5"></canvas></div>
+<div class="card"><div class="sectiontitle"><h2>💪 Tractions</h2><span class="tag">Record</span></div><canvas id="chartPull"></canvas></div>
+<div class="card"><div class="sectiontitle"><h2>🏃 Records</h2></div><div id="records"></div></div>
+</section>
+
+<section id="goalsView" class="view">
+<div class="card"><div class="sectiontitle"><h2>🎯 Objectifs</h2><button class="btn primary" onclick="addGoal()">＋</button></div><div id="goals"></div></div>
+</section>
+
+<section id="historyView" class="view">
+<div class="card"><div class="sectiontitle"><h2>📋 Historique</h2><button class="btn danger" onclick="clearAll()">Tout effacer</button></div><div id="history"></div></div>
+</section>
+</main>
+
+<nav><button class="active" data-view="calendarView" onclick="showView(this)"><span class="ico">📅</span>Calendrier</button><button data-view="progressView" onclick="showView(this)"><span class="ico">📈</span>Progression</button><button data-view="goalsView" onclick="showView(this)"><span class="ico">🎯</span>Objectifs</button><button data-view="historyView" onclick="showView(this)"><span class="ico">📋</span>Historique</button></nav>
+
+<div id="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox">
+<h2 id="modalTitle">Nouvel entraînement</h2>
+<label>Date</label><input id="fDate" type="date">
+<label>Type</label><select id="fType"><option value="run">🏃 Course</option><option value="interval">🔥 Fractionné</option><option value="strength">💪 Musculation / Tractions</option><option value="test">🏆 Test / Performance</option><option value="rest">😴 Repos</option></select>
+<div class="row"><div><label>Distance (km)</label><input id="fDist" type="number" step="0.01" min="0"></div><div><label>Temps</label><input id="fTime" placeholder="ex. 28:42"></div></div>
+<div class="row"><div><label>Tractions</label><input id="fPull" type="number" min="0"></div><div><label>Luc Léger (palier)</label><input id="fBeep" type="number" step="0.1" min="0"></div></div>
+<label>Note / ressenti</label><textarea id="fNote" placeholder="Ex. jambes lourdes, bonne séance..."></textarea>
+<div class="modalactions"><button class="btn ghost" onclick="closeModal()">Annuler</button><button class="btn primary" onclick="saveWorkout()">Enregistrer</button></div>
+</div></div>
+
+<script>
+let workouts=JSON.parse(localStorage.getItem('forgeWorkouts')||'[]');
+let goals=JSON.parse(localStorage.getItem('forgeGoals')||'[]');
+let current=new Date(), editing=null;
+const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>key(new Date());
+function persist(){localStorage.setItem('forgeWorkouts',JSON.stringify(workouts));localStorage.setItem('forgeGoals',JSON.stringify(goals))}
+function mins(t){if(!t)return null;let p=t.split(':').map(Number);if(p.some(Number.isNaN))return null;return p.length===2?p[0]*60+p[1]:null}
+function fmtTime(sec){if(sec==null)return'—';return `${Math.floor(sec/60)}:${String(Math.round(sec%60)).padStart(2,'0')}`}
+function typeName(t){return{run:'Course',interval:'Fractionné',strength:'Musculation / Tractions',test:'Test / Performance',rest:'Repos'}[t]}
+function render(){
+ renderCalendar();renderStats();renderProgress();renderGoals();renderHistory();
+}
+function renderCalendar(){
+ let y=current.getFullYear(),m=current.getMonth();$('month').textContent=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(current);
+ let c=$('calendar');c.innerHTML='';['L','M','M','J','V','S','D'].forEach(x=>{let e=document.createElement('div');e.className='dow';e.textContent=x;c.appendChild(e)});
+ let first=new Date(y,m,1),off=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ for(let i=0;i<off;i++){let e=document.createElement('div');e.className='day empty';c.appendChild(e)}
+ for(let d=1;d<=days;d++){let k=`${y}-${pad(m+1)}-${pad(d)}`,list=workouts.filter(w=>w.date===k),e=document.createElement('div');e.className='day'+(k===today()?' today':'');e.onclick=()=>openModal(k);
+ e.innerHTML=`<div class="num">${d}</div><div class="dots">${list.map(w=>`<span class="dot ${w.type}"></span>`).join('')}</div>`;c.appendChild(e)}
+}
+function renderStats(){
+ $('sSessions').textContent=workouts.length;
+ $('sKm').textContent=workouts.reduce((a,w)=>a+(+w.dist||0),0).toFixed(1);
+ $('sPull').textContent=Math.max(0,...workouts.map(w=>+w.pull||0));
+ let five=workouts.filter(w=>(+w.dist||0)>=4.9&&(+w.dist||0)<=5.2).map(w=>mins(w.time)).filter(x=>x!=null);
+ $('sRun').textContent=five.length?fmtTime(Math.min(...five)):'—';
+}
+function renderProgress(){
+ let runs=workouts.filter(w=>mins(w.time)!=null&&+w.dist>0).sort((a,b)=>a.date.localeCompare(b.date));
+ draw($('chart5'),runs.filter(w=>+w.dist>=4.9&&+w.dist<=5.2).map(w=>({label:w.date,val:mins(w.time),inverse:true})));
+ let pulls=workouts.filter(w=>+w.pull>0).sort((a,b)=>a.date.localeCompare(b.date));
+ draw($('chartPull'),pulls.map(w=>({label:w.date,val:+w.pull})));
+ let bestPull=Math.max(0,...pulls.map(w=>+w.pull));
+ let best5=runs.filter(w=>+w.dist>=4.9&&+w.dist<=5.2&&mins(w.time)!=null).sort((a,b)=>mins(a.time)-mins(b.time))[0];
+ $('records').innerHTML=`<div class="record"><strong>💪 Tractions</strong><small>${bestPull?bestPull+' répétitions':'Aucun record'}</small></div>
+ <div class="record"><strong>🏃 5 km</strong><small>${best5?best5.time:'Aucun 5 km enregistré'}</small></div>
+ <div class="record"><strong>🏆 Luc Léger</strong><small>${Math.max(0,...workouts.map(w=>+w.beep||0))||'Aucun test'}${workouts.some(w=>+w.beep)?' palier':''}</small></div>`;
+}
+function draw(canvas,data){
+ let dpr=devicePixelRatio||1,r=canvas.getBoundingClientRect(),w=Math.max(300,r.width),h=220;canvas.width=w*dpr;canvas.height=h*dpr;let x=canvas.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+ if(!data.length){x.fillStyle='#6b7280';x.font='14px sans-serif';x.fillText('Pas encore assez de données.',18,35);return}
+ let vals=data.map(d=>d.val),min=Math.min(...vals),max=Math.max(...vals);if(min===max){min-=1;max+=1}
+ let padL=35,padR=12,top=20,bot=28; x.strokeStyle='#e5e7eb';x.lineWidth=1;
+ for(let i=0;i<4;i++){let yy=top+(h-top-bot)*i/3;x.beginPath();x.moveTo(padL,yy);x.lineTo(w-padR,yy);x.stroke()}
+ x.fillStyle='#64748b';x.font='10px sans-serif';x.fillText(String(max),4,top+4);x.fillText(String(min),4,h-bot);
+ x.beginPath();data.forEach((p,i)=>{let xx=padL+(w-padL-padR)*(data.length===1?.5:i/(data.length-1)),yy=top+(h-top-bot)*(p.inverse?(p.val-min)/(max-min):1-(p.val-min)/(max-min));i?x.lineTo(xx,yy):x.moveTo(xx,yy)});x.strokeStyle='#111827';x.lineWidth=2;x.stroke();
+ data.forEach((p,i)=>{let xx=padL+(w-padL-padR)*(data.length===1?.5:i/(data.length-1)),yy=top+(h-top-bot)*(p.inverse?(p.val-min)/(max-min):1-(p.val-min)/(max-min));x.fillStyle='#111827';x.beginPath();x.arc(xx,yy,4,0,Math.PI*2);x.fill();});
+}
+function renderGoals(){
+ if(!goals.length){$('goals').innerHTML='<p class="muted">Aucun objectif. Ajoute ton premier objectif.</p>';return}
+ $('goals').innerHTML=goals.map(g=>{let cur=currentMetric(g.metric),pct=Math.min(100,Math.max(0,(cur/g.target)*100));return `<div class="goal"><div class="goaltop"><strong>${g.name}</strong><button class="iconbtn" onclick="removeGoal(${g.id})">×</button></div><small>${cur} / ${g.target} ${g.unit}</small><div class="bar"><div class="fill" style="width:${pct}%"></div></div></div>`}).join('');
+}
+function currentMetric(m){if(m==='pull')return Math.max(0,...workouts.map(w=>+w.pull||0));if(m==='beep')return Math.max(0,...workouts.map(w=>+w.beep||0));if(m==='km')return Math.round(workouts.reduce((a,w)=>a+(+w.dist||0),0)*10)/10;return 0}
+function addGoal(){let name=prompt('Nom de l’objectif ?');if(!name)return;let metric=prompt('Type : pull = tractions, beep = Luc Léger, km = kilomètres');if(!['pull','beep','km'].includes(metric))return;let target=Number(prompt('Objectif chiffré ?'));if(!target)return;let unit=metric==='pull'?'tractions':metric==='beep'?'palier':'km';goals.push({id:Date.now(),name,metric,target,unit});persist();render()}
+function removeGoal(id){goals=goals.filter(g=>g.id!==id);persist();render()}
+function renderHistory(){
+ let box=$('history');if(!workouts.length){box.innerHTML='<p class="muted">Aucune séance enregistrée.</p>';return}
+ box.innerHTML=[...workouts].sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div class="record"><strong>${typeName(w.type)} — ${new Date(w.date+'T12:00').toLocaleDateString('fr-FR')}</strong><small>${w.dist?w.dist+' km · ':''}${w.time?w.time+' · ':''}${w.pull?w.pull+' tractions · ':''}${w.beep?'Luc Léger '+w.beep+' · ':''}${w.note||''}</small><div class="actions"><button class="btn ghost" onclick="openModal('${w.date}',${w.id})">Modifier</button><button class="btn danger" onclick="removeWorkout(${w.id})">Supprimer</button></div></div>`).join('');
+}
+function openModal(date=today(),id=null){editing=id;$('modal').classList.add('open');let w=id?workouts.find(x=>x.id===id):null;$('modalTitle').textContent=w?'Modifier la séance':'Nouvel entraînement';$('fDate').value=w?.date||date;$('fType').value=w?.type||'run';$('fDist').value=w?.dist||'';$('fTime').value=w?.time||'';$('fPull').value=w?.pull||'';$('fBeep').value=w?.beep||'';$('fNote').value=w?.note||''}
+function closeModal(){$('modal').classList.remove('open');editing=null}
+function saveWorkout(){let w={id:editing||Date.now(),date:$('fDate').value,type:$('fType').value,dist:+$('fDist').value||0,time:$('fTime').value.trim(),pull:+$('fPull').value||0,beep:+$('fBeep').value||0,note:$('fNote').value.trim()};if(!w.date)return;if(editing)workouts=workouts.map(x=>x.id===editing?w:x);else workouts.push(w);persist();closeModal();render()}
+function removeWorkout(id){workouts=workouts.filter(w=>w.id!==id);persist();render()}
+function clearAll(){if(confirm('Effacer toutes les séances et objectifs ?')){workouts=[];goals=[];persist();render()}}
+function moveMonth(n){current.setMonth(current.getMonth()+n);renderCalendar()}
+function showView(btn){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(btn.dataset.view).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.view==='progressView')renderProgress()}
+render();
+</script></body></html>
